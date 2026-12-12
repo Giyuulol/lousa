@@ -1,0 +1,71 @@
+# Gera os instaladores e publica uma versão no GitHub quando uma tag vX.Y.Z é enviada.
+#   git tag v1.0.1 && git push origin v1.0.1
+name: Publicar versão
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  instaladores:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: ""
+            rust_targets: ""
+          - os: macos-latest
+            args: --target aarch64-apple-darwin
+            rust_targets: aarch64-apple-darwin
+          - os: macos-latest
+            args: --target x86_64-apple-darwin
+            rust_targets: x86_64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Lousa ${{ github.ref_name }}
+          releaseBody: |
+            ## Qual arquivo baixar
+
+            | Sistema | Arquivo |
+            |---|---|
+            | **Windows 10 ou 11** | `Lousa_…_x64-setup.exe` (recomendado) ou `Lousa_…_x64_pt-BR.msi` |
+            | **Mac com Apple Silicon** (M1, M2, M3, M4…) | `Lousa_…_aarch64.dmg` |
+            | **Mac com Intel** | `Lousa_…_x64.dmg` |
+
+            ### Windows
+            O instalador não tem assinatura digital paga, então o Windows pode mostrar **"O Windows protegeu o computador"**. Clique em **Mais informações → Executar assim mesmo**. Não precisa de permissão de administrador.
+
+            ### macOS
+            Abra o `.dmg` e arraste a Lousa para **Aplicativos**. Na primeira vez, clique com o botão direito no app → **Abrir**. Se o macOS disser que o app "está danificado" ou não deixar abrir, rode no Terminal:
+            ```
+            xattr -dr com.apple.quarantine /Applications/Lousa.app
+            ```
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lousa</title>
+    <script>
+      // Antes do React: aplica o tema salvo para não piscar a tela clara no modo escuro.
+      try {
+        var t = localStorage.getItem("lousa.themeEffective");
+        if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <style>
+      html { background: #faf6ec; }
+      html[data-theme="dark"] { background: #201d19; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="print-root" aria-hidden="true"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+# Dependências e builds
+node_modules/
+dist/
+public/vendor/
+src-tauri/target/
+src-tauri/gen/
+
+# Ferramentas locais
+.superpowers/
+.claude/settings.local.json
+.vscode/
+.idea/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
