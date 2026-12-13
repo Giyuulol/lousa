@@ -42,6 +42,12 @@ xattr -dr com.apple.quarantine /Applications/Lousa.app
   - Clicar numa fórmula abre um editor visual com teclado matemático.
   - A paleta de símbolos tem busca em português e é organizada por disciplina do curso: lógica, conjuntos, linguagens formais, complexidade, álgebra relacional, circuitos digitais, grafos e mais.
   - `/tabela-verdade` gera uma tabela-verdade a partir de uma expressão.
+  - **Fórmula sugerida enquanto você digita.** Escreva `3^n`, `a^n b^n c^n`, `O(n2)`, `n <= 2^k`, `x ao quadrado` ou `raiz de 2` e a Lousa mostra a fórmula pronta (3ⁿ, aⁿbⁿcⁿ, O(n²)…). `Tab` aceita e `Esc` ignora.
+- **Tabelas do tamanho que você quiser.** `/tabela` abre uma janela para escolher linhas e colunas (até 200 × 30), e `/6x4` cria na hora. Ao clicar numa célula aparece uma barra para inserir e apagar linhas e colunas, pôr cabeçalho e juntar células.
+- **Corretor ortográfico em português do Brasil**, sem internet.
+  - Sublinha o que não está no dicionário. O botão direito mostra sugestões e permite adicionar a palavra ao seu dicionário.
+  - Põe o acento que faltou enquanto você digita (`nao` → não, `funcao` → função).
+  - Código, links e fórmulas ficam de fora, e termos comuns de Computação (thread, array, deadlock…) já são aceitos.
 - **Código destacado.**
   - A linguagem é detectada sozinha, inclusive Portugol/VisuAlg, Haskell, Prolog, VHDL, Verilog e Assembly MIPS.
   - São cerca de 40 linguagens.
@@ -73,6 +79,7 @@ A página **Guia de comandos**, criada no primeiro uso, lista todos os comandos 
 | `Ctrl+M` · `Ctrl+Shift+M` | `⌘M` · `⌘⇧M` | Fórmula na linha · em bloco |
 | `Ctrl+Shift+P` | `⌘⇧P` | Começar/pausar o pomodoro |
 | `Ctrl+Shift+L` | `⌘⇧L` | Modo claro/escuro |
+| `Tab` · `Esc` | `Tab` · `Esc` | Aceitar · ignorar a fórmula sugerida |
 | `Ctrl+P` | `⌘P` | Exportar em PDF |
 | `Ctrl+\` | `⌘\` | Mostrar/ocultar a barra lateral |
 
@@ -133,9 +140,10 @@ O GitHub Actions ([release.yml](.github/workflows/release.yml)) gera os instalad
 | Pasta | O que tem |
 |---|---|
 | `src-tauri/src` | Núcleo em Rust (Tauri 2): pasta de notas com gravação atômica, busca sem acento, gravação das exportações, impressão nativa, menu do macOS |
-| `src/editor` | Editor (TipTap/ProseMirror): menu `/`, fórmulas, código, desenhos, diagramas, caixas de estudo, links entre páginas |
+| `src/editor` | Editor (TipTap/ProseMirror): menu `/`, fórmulas e sugestão de fórmulas, tabelas, código, desenhos, diagramas, caixas de estudo, links entre páginas |
 | `src/export` | Conversão para HTML e Markdown |
 | `src/pomodoro` | Cronômetro, sons (Web Audio) e painel |
+| `src/spell` | Corretor ortográfico: Hunspell em WebAssembly num Web Worker, dicionário pessoal, menu de sugestões |
 | `src/components` | Barra lateral, barra do topo, busca, configurações |
 | `src/styles` | Temas claro e escuro, página e blocos |
 
@@ -154,7 +162,10 @@ O GitHub Actions ([release.yml](.github/workflows/release.yml)) gera os instalad
 [Radix UI](https://www.radix-ui.com) ·
 [cmdk](https://cmdk.paco.me) ·
 [Lucide](https://lucide.dev) ·
-[Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/)
+[Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) ·
+[hunspell-asm](https://github.com/kwonoj/hunspell-asm)
+
+O corretor usa o dicionário **VERO** de português do Brasil (projeto VERO/LibreOffice, distribuído pelo pacote [dictionary-pt](https://github.com/wooorm/dictionaries)), sob a licença LGPL-3.0 ou MPL-2.0. O texto da licença vai junto com o app, em `vendor/dict/LICENSE.txt`.
 
 ## Licença
 

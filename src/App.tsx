@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Toaster } from "sonner";
 import { CommandPalette } from "./components/CommandPalette";
 import { PromptDialog } from "./components/PromptDialog";
+import { TableSizeDialog } from "./editor/table/TableSizeDialog";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { Sidebar } from "./components/Sidebar";
 import { SymbolsPanel } from "./components/SymbolsPanel";
@@ -13,6 +14,7 @@ import { MathEditorDialog } from "./editor/math/MathEditorDialog";
 import { PageView } from "./editor/PageView";
 import { exportCurrent } from "./export/actions";
 import { seedWelcome } from "./welcome";
+import { upgradeGuide } from "./guide";
 import { api, isTauri } from "./lib/api";
 import { toggleTheme, useIsDark } from "./lib/theme";
 import { flushAll, useApp } from "./lib/store";
@@ -127,7 +129,7 @@ export function App() {
   useFlushOnClose();
 
   useEffect(() => {
-    void useApp.getState().init(seedWelcome);
+    void useApp.getState().init(seedWelcome, upgradeGuide);
   }, []);
 
   useEffect(() => {
@@ -166,6 +168,7 @@ export function App() {
       <CommandPalette />
       <SettingsDialog />
       <PromptDialog />
+      <TableSizeDialog />
       <MathEditorDialog />
       <DrawingEditor dark={dark} />
       <Toaster position="bottom-right" theme={dark ? "dark" : "light"} richColors closeButton />

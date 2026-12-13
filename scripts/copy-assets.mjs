@@ -1,4 +1,4 @@
-// Copia fontes do Excalidraw e do MathLive para public/vendor (uso offline, sem CDN).
+// Copia fontes do Excalidraw e do MathLive e o dicionário do corretor para public/vendor (uso offline, sem CDN).
 import { cpSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,4 +19,12 @@ const mathliveFonts = join(root, "node_modules/mathlive/fonts");
 if (existsSync(mathliveFonts)) {
   cpSync(mathliveFonts, join(out, "mathlive", "fonts"), { recursive: true });
 }
+// Dicionário do corretor (VERO, português do Brasil — o mesmo do LibreOffice).
+const dictionary = join(root, "node_modules/dictionary-pt");
+const dictOut = join(out, "dict");
+mkdirSync(dictOut, { recursive: true });
+cpSync(join(dictionary, "index.aff"), join(dictOut, "pt-BR.aff"));
+cpSync(join(dictionary, "index.dic"), join(dictOut, "pt-BR.dic"));
+cpSync(join(dictionary, "license"), join(dictOut, "LICENSE.txt"));
+
 console.log("assets copiados para public/vendor");

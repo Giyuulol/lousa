@@ -18,7 +18,7 @@ export function PromptDialog() {
     <Dialog.Root open onOpenChange={(o) => !o && req.resolve(null)}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog prompt-dialog" aria-describedby={undefined}>
+        <Dialog.Content className="dialog prompt-dialog" aria-describedby={undefined} onCloseAutoFocus={(e) => e.preventDefault()}>
           <form
             onSubmit={(e) => {
               e.preventDefault();

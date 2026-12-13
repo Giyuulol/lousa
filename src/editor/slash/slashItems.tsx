@@ -10,7 +10,8 @@ import { useApp } from "../../lib/store";
 import { normalize } from "../../lib/text";
 import { CALLOUT_ICONS, CALLOUT_KINDS, CALLOUT_LABELS } from "../callout/kinds";
 import { DIAGRAM_TEMPLATES } from "../diagram/renderDiagram";
-import { askText, useEditorUi } from "../editorUi";
+import { askTableSize, askText, useEditorUi } from "../editorUi";
+import { parseTableSize } from "../table/tableSize";
 import { buildTruthTable, prettyExpression } from "../truthTable";
 import type { ListItem } from "../suggestion/SuggestionList";
 
@@ -25,6 +26,17 @@ const openMath = (editor: Editor, range: Range, kind: "inline" | "block", latex 
   editor.chain().focus().deleteRange(range).run();
   useEditorUi.getState().openMath({ kind, pos: null, latex });
 };
+
+/** Abre a escolha de tamanho e insere a tabela onde estava o "/". */
+async function insertTableAsk(editor: Editor, range: Range) {
+  editor.chain().focus().deleteRange(range).run();
+  const choice = await askTableSize();
+  if (!choice) {
+    editor.commands.focus();
+    return;
+  }
+  editor.chain().focus().insertTable({ rows: choice.rows, cols: choice.cols, withHeaderRow: choice.header }).run();
+}
 
 async function insertTruthTable(editor: Editor, range: Range) {
   editor.chain().focus().deleteRange(range).run();
@@ -94,7 +106,7 @@ export const SLASH_ITEMS: SlashItem[] = [
   { key: "quote", title: "Citação", group: "Texto", icon: ic(<Quote size={16} />), hint: ">", run: (e, r) => e.chain().focus().deleteRange(r).toggleBlockquote().run() },
   { key: "toggle", title: "Bloco recolhível", description: "Ótimo para respostas de exercícios", group: "Texto", icon: ic(<ChevronRight size={16} />), keywords: "toggle details resposta flashcard", run: (e, r) => e.chain().focus().deleteRange(r).setDetails().run() },
   { key: "hr", title: "Divisor", group: "Texto", icon: ic(<Minus size={16} />), hint: "---", keywords: "linha separador", run: (e, r) => e.chain().focus().deleteRange(r).setHorizontalRule().run() },
-  { key: "table", title: "Tabela", description: "3 × 3 com cabeçalho", group: "Texto", icon: ic(<Table size={16} />), run: (e, r) => e.chain().focus().deleteRange(r).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+  { key: "table", title: "Tabela", description: "Você escolhe linhas e colunas", group: "Texto", icon: ic(<Table size={16} />), keywords: "grade linhas colunas", run: insertTableAsk },
   { key: "img", title: "Imagem", description: "Também dá para colar ou arrastar", group: "Texto", icon: ic(<ImageIcon size={16} />), keywords: "foto figura", run: pickImage },
 
   // Caixas didáticas
@@ -166,5 +178,17 @@ export const SLASH_ITEMS: SlashItem[] = [
 export function filterSlashItems(query: string): SlashItem[] {
   const q = normalize(query.trim());
   if (!q) return SLASH_ITEMS;
-  return SLASH_ITEMS.filter((i) => normalize(`${i.title} ${i.description ?? ""} ${i.keywords ?? ""} ${i.group ?? ""}`).includes(q)).slice(0, 30);
+  const found = SLASH_ITEMS.filter((i) => normalize(`${i.title} ${i.description ?? ""} ${i.keywords ?? ""} ${i.group ?? ""}`).includes(q)).slice(0, 30);
+  // "/4x3" cria direto uma tabela de 4 linhas e 3 colunas.
+  const size = parseTableSize(q);
+  if (!size) return found;
+  const sized: SlashItem = {
+    key: `table-${size.rows}x${size.cols}`,
+    title: `Tabela ${size.rows} × ${size.cols}`,
+    description: `${size.rows} ${size.rows === 1 ? "linha" : "linhas"} e ${size.cols} ${size.cols === 1 ? "coluna" : "colunas"}`,
+    group: "Texto",
+    icon: ic(<Table size={16} />),
+    run: (e, r) => e.chain().focus().deleteRange(r).insertTable({ ...size, withHeaderRow: true }).run(),
+  };
+  return [sized, ...found];
 }

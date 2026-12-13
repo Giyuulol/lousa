@@ -114,8 +114,17 @@ function PageBody({ data }: { data: PageData }) {
     schedule();
   };
 
+  // Clique no espaço vazio abaixo do texto leva o cursor para o fim da página (como no Notion).
+  const focusEndOnBlankClick = (e: React.MouseEvent<HTMLElement>) => {
+    const ed = editorRef.current;
+    if (e.target !== e.currentTarget || e.button !== 0 || !ed || ed.isDestroyed) return;
+    if (e.clientY <= ed.view.dom.getBoundingClientRect().bottom) return;
+    e.preventDefault();
+    ed.commands.focus("end");
+  };
+
   return (
-    <article className="page">
+    <article className="page" onMouseDown={focusEndOnBlankClick}>
       <div className="page-head">
         <EmojiButton value={meta.icon ?? null} onChange={(icon) => setIcon(id, icon)} />
         <TextareaAutosize

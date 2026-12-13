@@ -7,7 +7,16 @@ const SETTINGS_KEY = "lousa.settings";
 const LAST_PAGE_KEY = "lousa.lastPage";
 const EXPANDED_KEY = "lousa.expanded";
 
-const defaultSettings: Settings = { theme: "system", fontSize: 17, wide: false, font: "atkinson", drawingStyle: "clean" };
+const defaultSettings: Settings = {
+  theme: "system",
+  fontSize: 17,
+  wide: false,
+  font: "atkinson",
+  drawingStyle: "clean",
+  spellcheck: true,
+  autoAccents: true,
+  mathSuggest: true,
+};
 
 function loadJSON<T>(key: string, fallback: T): T {
   try {
@@ -40,7 +49,7 @@ interface AppState {
   saveState: SaveState;
   settings: Settings;
 
-  init(seed: (createdId: string) => Promise<void>): Promise<void>;
+  init(seed: (createdId: string) => Promise<void>, upgrade?: (pages: PageMeta[]) => Promise<boolean>): Promise<void>;
   select(id: string | null): void;
   createPage(parentId?: string | null, title?: string): Promise<PageMeta>;
   renamePage(id: string, title: string): Promise<void>;
@@ -80,9 +89,9 @@ export const useApp = create<AppState>((set, get) => ({
   saveState: "saved",
   settings: migrateSettings(loadJSON(SETTINGS_KEY, defaultSettings)),
 
-  init(seed) {
+  init(seed, upgrade) {
     // Em StrictMode o efeito roda duas vezes: reaproveita a mesma inicialização.
-    initPromise ??= get().ready ? Promise.resolve() : doInit(seed);
+    initPromise ??= get().ready ? Promise.resolve() : doInit(seed, upgrade);
     return initPromise;
   },
 
@@ -188,13 +197,20 @@ export function childrenOf(pages: PageMeta[], parentId: string | null): PageMeta
   return pages.filter((p) => (p.parentId ?? null) === parentId).sort((a, b) => a.order - b.order);
 }
 
-async function doInit(seed: (createdId: string) => Promise<void>): Promise<void> {
+async function doInit(
+  seed: (createdId: string) => Promise<void>,
+  upgrade?: (pages: PageMeta[]) => Promise<boolean>,
+): Promise<void> {
   try {
     let pages = await api.listPages();
     if (pages.length === 0) {
       const welcome = await api.createPage(null, "Bem-vindo à Lousa");
       await seed(welcome.id);
       pages = await api.listPages();
+    } else if (upgrade) {
+      // Antes de qualquer página abrir: o editor não pode mostrar (e salvar) a versão antiga.
+      const changed = await upgrade(pages).catch((e) => (console.warn("Lousa: guia não atualizado", e), false));
+      if (changed) pages = await api.listPages();
     }
     const last = localStorage.getItem(LAST_PAGE_KEY);
     const roots = pages.filter((p) => !p.parentId).sort((a, b) => a.order - b.order);

@@ -1,6 +1,8 @@
 import type { JSONContent } from "@tiptap/core";
 import { CALLOUT_LABELS } from "./editor/callout/kinds";
 import { DIAGRAM_TEMPLATES } from "./editor/diagram/renderDiagram";
+import { suggestMath } from "./editor/mathSuggest/detect";
+import { TABLE_LIMITS } from "./editor/table/tableSize";
 import { SLASH_ITEMS, type SlashItem } from "./editor/slash/slashItems";
 import { api } from "./lib/api";
 import { useApp } from "./lib/store";
@@ -10,6 +12,10 @@ import type { PageMeta } from "./lib/types";
 
 export const GUIDE_TITLE = "Guia de comandos";
 const GUIDE_ICON = "🧭";
+/** Suba este número quando o conteúdo do guia mudar: o guia de quem atualizar o app é refeito. */
+export const GUIDE_VERSION = 2;
+const GUIDE_VERSION_KEY = "lousa.guideVersion";
+const GUIDE_INTRO = "Tudo o que a Lousa sabe fazer, num lugar só.";
 
 // ---------- construtores de nós ----------
 const t = (text: string, marks?: JSONContent["marks"]): JSONContent => ({ type: "text", text, ...(marks ? { marks } : {}) });
@@ -98,12 +104,24 @@ function slashTables(): JSONContent[] {
   return out;
 }
 
+/** Exemplos da sugestão de fórmulas, tirados do próprio detector (o guia nunca mente). */
+function mathSuggestRows(): Cell[][] {
+  const samples = ["3^n", "a^n b^n c^n", "2^(n+1)", "x_1", "O(n2)", "O(n log n)", "n <= 2^k", "p => q", "(a|b)*", "x ao quadrado ", "raiz de 2 ", "log na base 2 de n ", "lambda ", "q0 "];
+  const rows: Cell[][] = [];
+  for (const s of samples) {
+    const latex = suggestMath(s)?.latex;
+    if (latex) rows.push([[c(s.trim()), ...(s.endsWith(" ") ? [t(" e espaço")] : [])], [m(latex)]]);
+  }
+  return rows;
+}
+
 // ---------- página ----------
 export function buildGuide(): JSONContent {
   return {
     type: "doc",
     content: [
-      p(t("Tudo o que a Lousa sabe fazer, num lugar só. Para voltar aqui, aperte "), k("⌘K"), t(" e digite "), b("guia"), t(".")),
+      p(t(GUIDE_INTRO + " Para voltar aqui, aperte "), k("⌘K"), t(" e digite "), b("guia"), t(".")),
+      p(t("Esta página é refeita quando a Lousa ganha recursos novos. Escreva suas anotações em outras páginas.", [{ type: "italic" }])),
       callout("dica", p(t("Comece pelo "), b("/"), t(": em qualquer linha vazia ele abre o menu de blocos. Continue digitando para filtrar, use as setas e "), c("Enter"), t(" para inserir."))),
 
       h(1, "Menu de blocos ( / )"),
@@ -168,6 +186,7 @@ export function buildGuide(): JSONContent {
           [[k("⇧↩")], [t("Quebra de linha sem criar novo parágrafo")]],
           [[k("⌘Z"), t(" · "), k("⌘⇧Z")], [t("Desfazer · refazer")]],
           [[k("⌘↩")], [t("Concluir a fórmula ou o diagrama que está editando")]],
+          [[c("Tab"), t(" · "), c("Esc")], [t("Aceitar · ignorar a fórmula sugerida")]],
           [[c("Esc")], [t("Fechar menus e janelas")]],
         ],
       ),
@@ -179,6 +198,10 @@ export function buildGuide(): JSONContent {
         li(t("Você pode escrever em LaTeX ou montar a fórmula clicando nos símbolos.")),
         li(t("A paleta "), b("Σ Símbolos"), t(" ("), k("⌘⇧S"), t(") busca em português: “pertence”, “junção”, “para todo”, “delta”… No texto ela insere fórmula; dentro de código, o caractere Unicode.")),
       ),
+      h(3, "Fórmula sugerida enquanto você digita"),
+      p(t("Sem o ⁿ no teclado? Escreva do jeito que sai: a Lousa reconhece a expressão, sublinha de leve e mostra a fórmula pronta logo abaixo. "), c("Tab"), t(" aceita; "), c("Esc"), t(" ignora e você continua digitando normalmente.")),
+      table(["Você digita", "Vira"], mathSuggestRows()),
+      p(t("Funciona também dentro de tabelas. Para desligar, vá em "), b("Configurações › Escrita"), t(".")),
       p(t("LaTeX que aparece muito no curso:")),
       table(
         ["Você escreve", "Aparece", "Onde usa"],
@@ -197,6 +220,24 @@ export function buildGuide(): JSONContent {
           [[c("\\pi_{nome}(R \\bowtie S)")], [m("\\pi_{nome}(R \\bowtie S)")], [t("Álgebra relacional")]],
           [[c("\\overline{A} \\oplus B")], [m("\\overline{A} \\oplus B")], [t("Circuitos digitais")]],
         ],
+      ),
+
+      h(1, "Tabelas"),
+      ul(
+        li(b("/tabela"), t(" abre uma janela para escolher o tamanho: passe o mouse na grade ou digite quantas linhas e colunas quiser (até "), t(`${TABLE_LIMITS.rows} × ${TABLE_LIMITS.cols}`), t("). Dá para começar sem linha de cabeçalho.")),
+        li(t("Atalho: "), c("/6x4"), t(" (ou "), c("/10x3"), t(", "), c("/2x8"), t("…) cria na hora uma tabela de 6 linhas e 4 colunas.")),
+        li(t("Clique numa célula para ver a barra da tabela: inserir linha acima ou abaixo, coluna à esquerda ou à direita, cabeçalho na primeira linha ou coluna, juntar e separar células, apagar linha, coluna ou a tabela inteira.")),
+        li(c("Tab"), t(" vai para a próxima célula; na última, cria uma linha nova. Arraste a borda de uma coluna para mudar a largura.")),
+        li(t("Selecione várias células arrastando o mouse para juntá-las.")),
+      ),
+
+      h(1, "Corretor ortográfico"),
+      ul(
+        li(t("Palavras que não estão no dicionário de português do Brasil ganham um sublinhado ondulado. Funciona sem internet.")),
+        li(t("Clique com o botão direito na palavra para ver as sugestões, "), b("Adicionar ao dicionário"), t(" ou "), b("Ignorar até fechar o app"), t(".")),
+        li(t("O acento que faltou entra sozinho quando você termina a palavra: "), c("nao"), t(" → não, "), c("voce"), t(" → você, "), c("funcao"), t(" → função. "), k("⌘Z"), t(" logo em seguida desfaz.")),
+        li(t("Código, links e fórmulas não são corrigidos. Termos comuns de Computação (thread, array, deadlock, hash…) já são aceitos.")),
+        li(t("Em "), b("Configurações › Escrita"), t(" você liga e desliga cada parte e vê as palavras que adicionou ao dicionário.")),
       ),
 
       h(1, "Código"),
@@ -269,7 +310,30 @@ export function plainText(node: JSONContent): string {
 export async function createGuidePage(): Promise<PageMeta> {
   const meta = await api.createPage(null, GUIDE_TITLE);
   const content = buildGuide();
-  return api.savePage({ id: meta.id, title: GUIDE_TITLE, icon: GUIDE_ICON, content, text: plainText(content) });
+  const saved = await api.savePage({ id: meta.id, title: GUIDE_TITLE, icon: GUIDE_ICON, content, text: plainText(content) });
+  localStorage.setItem(GUIDE_VERSION_KEY, String(GUIDE_VERSION));
+  return saved;
+}
+
+/**
+ * Depois de uma atualização do app, refaz o guia com os recursos novos (mesma página, mesmo lugar).
+ * Só mexe se a página ainda começa com o texto que o app escreveu: um guia reescrito pelo usuário fica como está.
+ * Devolve true se salvou algo.
+ */
+export async function upgradeGuide(pages: PageMeta[]): Promise<boolean> {
+  if (localStorage.getItem(GUIDE_VERSION_KEY) === String(GUIDE_VERSION)) return false;
+  const guide = findGuide(pages);
+  let changed = false;
+  if (guide) {
+    const { content } = await api.loadPage(guide.id);
+    if (plainText(content).trimStart().startsWith(GUIDE_INTRO)) {
+      const fresh = buildGuide();
+      await api.savePage({ id: guide.id, title: guide.title, icon: guide.icon ?? GUIDE_ICON, content: fresh, text: plainText(fresh) });
+      changed = true;
+    }
+  }
+  localStorage.setItem(GUIDE_VERSION_KEY, String(GUIDE_VERSION));
+  return changed;
 }
 
 /** Abre o guia; se ele foi apagado, cria de novo. */

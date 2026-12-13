@@ -15,8 +15,10 @@ import { CodeBlock } from "./code/CodeBlock";
 import { Diagram } from "./diagram/Diagram";
 import { Drawing } from "./diagram/Drawing";
 import { MathNodes, MathShortcuts } from "./math/mathExtensions";
+import { MathSuggest } from "./mathSuggest/MathSuggest";
 import { PageLink } from "./pagelink/PageLink";
 import { SlashCommand } from "./slash/SlashCommand";
+import { SpellCheck } from "../spell/SpellCheck";
 import Strike from "@tiptap/extension-strike";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"];
@@ -54,7 +56,7 @@ export function buildExtensions(): AnyExtension[] {
     Strike.extend({ addKeyboardShortcuts() { return { "Mod-Shift-x": () => this.editor.commands.toggleStrike() }; } }),
     TaskList,
     TaskItem.configure({ nested: true }),
-    TableKit.configure({ table: { resizable: true } }),
+    TableKit.configure({ table: { resizable: true, cellMinWidth: 56 } }),
     Image.configure({ allowBase64: true, resize: { enabled: true, alwaysPreserveAspectRatio: true, minWidth: 60, minHeight: 40 } }),
     Highlight.configure({ multicolor: true }),
     Subscript,
@@ -78,10 +80,12 @@ export function buildExtensions(): AnyExtension[] {
     CodeBlock,
     MathNodes,
     MathShortcuts,
+    MathSuggest,
     Callout,
     Drawing,
     Diagram,
     PageLink,
     SlashCommand,
+    SpellCheck,
   ];
 }

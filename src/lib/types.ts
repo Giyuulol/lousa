@@ -37,4 +37,10 @@ export interface Settings {
   wide: boolean;
   font: "atkinson" | "system" | "serif";
   drawingStyle: "clean" | "sketch";
+  /** Corretor ortográfico próprio (português do Brasil). */
+  spellcheck: boolean;
+  /** Põe o acento que faltou quando só há uma forma certa (nao → não). */
+  autoAccents: boolean;
+  /** Sugere transformar 3^n, O(n2), "x ao quadrado"… em fórmula. */
+  mathSuggest: boolean;
 }

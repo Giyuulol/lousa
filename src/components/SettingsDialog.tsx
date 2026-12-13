@@ -5,14 +5,75 @@ import { toast } from "sonner";
 import { api, isTauri } from "../lib/api";
 import { useApp } from "../lib/store";
 import type { Settings, ThemeName } from "../lib/types";
-import { fileManagerName, kbd } from "../lib/platform";
+import { fileManagerName, isMac, kbd } from "../lib/platform";
+import { getUserWords, onSpellChange, removeFromDictionary } from "../spell/client";
 
-const THEMES: Array<[ThemeName, string]> = [["light", "Claro"], ["dark", "Escuro"], ["system", "Igual ao macOS"]];
+const THEMES: Array<[ThemeName, string]> = [["light", "Claro"], ["dark", "Escuro"], ["system", isMac ? "Igual ao macOS" : "Igual ao Windows"]];
 const FONTS: Array<[Settings["font"], string, string]> = [
   ["atkinson", "Atkinson Hyperlegible", "Criada para máxima legibilidade (recomendada)"],
   ["serif", "Serifada", "Leitura longa, estilo livro"],
-  ["system", "Sistema (SF Pro)", "Fonte padrão do macOS"],
+  ["system", isMac ? "Sistema (SF Pro)" : "Sistema (Segoe UI)", isMac ? "Fonte padrão do macOS" : "Fonte padrão do Windows"],
 ];
+
+function Toggle({ checked, disabled, onChange, label, hint }: {
+  checked: boolean;
+  disabled?: boolean;
+  onChange(v: boolean): void;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <label className={"toggle-row" + (disabled ? " is-disabled" : "")}>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        <b>{label}</b>
+        <small>{hint}</small>
+      </span>
+    </label>
+  );
+}
+
+/** Corretor, acentos automáticos, sugestão de fórmulas e as palavras que o usuário ensinou. */
+function WritingSettings({ settings, update }: { settings: Settings; update(p: Partial<Settings>): void }) {
+  const [words, setWords] = useState(getUserWords);
+  useEffect(() => onSpellChange(() => setWords(getUserWords())), []);
+  return (
+    <section className="settings-section">
+      <h3>Escrita</h3>
+      <Toggle
+        checked={settings.spellcheck}
+        onChange={(v) => update({ spellcheck: v })}
+        label="Corretor ortográfico (português do Brasil)"
+        hint="Funciona sem internet. Clique com o botão direito numa palavra sublinhada para ver as sugestões."
+      />
+      <Toggle
+        checked={settings.autoAccents}
+        disabled={!settings.spellcheck}
+        onChange={(v) => update({ autoAccents: v })}
+        label="Pôr o acento que faltou"
+        hint={`nao → não, voce → você, funcao → função. ${kbd("⌘Z")} desfaz na hora.`}
+      />
+      <Toggle
+        checked={settings.mathSuggest}
+        onChange={(v) => update({ mathSuggest: v })}
+        label="Sugerir fórmulas enquanto digito"
+        hint="3^n, O(n2), x ao quadrado, raiz de 2, lambda… Tab aceita, Esc ignora."
+      />
+      {words.length > 0 && (
+        <div className="setting column">
+          <span>Palavras que você adicionou ao dicionário</span>
+          <div className="word-chips">
+            {words.map((w) => (
+              <button key={w} type="button" className="word-chip" title={`Tirar “${w}” do dicionário`} onClick={() => void removeFromDictionary(w)}>
+                {w} <X size={12} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export function SettingsDialog() {
   const open = useApp((s) => s.settingsOpen);
@@ -85,6 +146,8 @@ export function SettingsDialog() {
               </div>
             </div>
           </section>
+
+          <WritingSettings settings={settings} update={updateSettings} />
 
           <section className="settings-section">
             <h3>Cofre de notas</h3>

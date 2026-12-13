@@ -24,11 +24,16 @@ export interface PromptRequest {
   resolve(value: { text: string; option?: string } | null): void;
 }
 
+export interface TableSizeRequest {
+  resolve(value: { rows: number; cols: number; header: boolean } | null): void;
+}
+
 interface EditorUiState {
   editor: Editor | null;
   math: MathTarget | null;
   drawing: DrawingTarget | null;
   prompt: PromptRequest | null;
+  tableSize: TableSizeRequest | null;
   setEditor(e: Editor | null): void;
   openMath(t: MathTarget): void;
   closeMath(): void;
@@ -41,6 +46,7 @@ export const useEditorUi = create<EditorUiState>((set) => ({
   math: null,
   drawing: null,
   prompt: null,
+  tableSize: null,
   // Trocar de página fecha diálogos ligados a posições do editor anterior.
   setEditor: (editor) => set((s) => (s.editor === editor ? {} : { editor, math: null, drawing: null })),
   openMath: (math) => set({ math }),
@@ -48,6 +54,14 @@ export const useEditorUi = create<EditorUiState>((set) => ({
   openDrawing: (drawing) => set({ drawing }),
   closeDrawing: () => set({ drawing: null }),
 }));
+
+/**
+ * Só devolve a resposta depois que o diálogo sumiu da tela. Antes disso o foco ainda está preso
+ * no diálogo e o editor perderia a posição do cursor (a tabela ia parar no topo da página).
+ */
+function afterDialogCloses(fn: () => void) {
+  window.setTimeout(fn, 0);
+}
 
 /** Diálogo simples de texto (ex.: expressão da tabela-verdade). */
 export function askText(req: Omit<PromptRequest, "resolve">): Promise<{ text: string; option?: string } | null> {
@@ -57,7 +71,21 @@ export function askText(req: Omit<PromptRequest, "resolve">): Promise<{ text: st
         ...req,
         resolve: (v) => {
           useEditorUi.setState({ prompt: null });
-          resolve(v);
+          afterDialogCloses(() => resolve(v));
+        },
+      },
+    });
+  });
+}
+
+/** Diálogo "Nova tabela": escolha de linhas, colunas e cabeçalho. */
+export function askTableSize(): Promise<{ rows: number; cols: number; header: boolean } | null> {
+  return new Promise((resolve) => {
+    useEditorUi.setState({
+      tableSize: {
+        resolve: (v) => {
+          useEditorUi.setState({ tableSize: null });
+          afterDialogCloses(() => resolve(v));
         },
       },
     });

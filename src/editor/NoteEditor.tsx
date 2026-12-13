@@ -8,6 +8,11 @@ import {
 import { useEffect, useMemo, type ReactNode } from "react";
 import { askText, useEditorUi } from "./editorUi";
 import { buildExtensions } from "./extensions";
+import { MathSuggestChip } from "./mathSuggest/MathSuggestChip";
+import { TableMenu } from "./table/TableMenu";
+import { SpellMenu } from "../spell/SpellMenu";
+import { useApp } from "../lib/store";
+import { CellSelection } from "@tiptap/pm/tables";
 import { kbd } from "../lib/platform";
 
 interface Props {
@@ -67,10 +72,11 @@ function FormatBubble({ editor }: { editor: Editor }) {
     <BubbleMenu
       editor={editor}
       className="bubble-menu"
-      shouldShow={({ editor: e, state }) => {
+      shouldShow={({ editor: e, view, state, element }) => {
         const { selection } = state;
+        if (!(view.hasFocus() || element.contains(document.activeElement))) return false;
         if (selection.empty || !e.isEditable) return false;
-        if ("node" in selection) return false;
+        if ("node" in selection || selection instanceof CellSelection) return false;
         return !e.isActive("codeBlock");
       }}
     >
@@ -100,7 +106,13 @@ export function NoteEditor({ content, onChange, onReady }: Props) {
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
     editorProps: {
-      attributes: { class: "prose", spellcheck: "true", lang: "pt-BR", "aria-label": "Conteúdo da página" },
+      // O corretor do sistema só entra se o da Lousa estiver desligado (nada de dois sublinhados).
+      attributes: () => ({
+        class: "prose",
+        spellcheck: useApp.getState().settings.spellcheck ? "false" : "true",
+        lang: "pt-BR",
+        "aria-label": "Conteúdo da página",
+      }),
     },
     onUpdate: ({ editor: e }) => onChange(e),
   });
@@ -123,6 +135,9 @@ export function NoteEditor({ content, onChange, onReady }: Props) {
         </div>
       </DragHandle>
       <FormatBubble editor={editor} />
+      <MathSuggestChip editor={editor} />
+      <TableMenu editor={editor} />
+      <SpellMenu editor={editor} />
       <EditorContent editor={editor} className="editor-content" />
     </>
   );
